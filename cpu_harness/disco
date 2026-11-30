@@ -10,8 +10,11 @@
 # cpu_harness and the two DISCO source trees go on PYTHONPATH, and the
 # stand-in for numba_cuda_mlir is installed before the script starts, so the
 # script itself needs no edit. modax 0.5 is what DISCO-EB 2.1 is written for:
-# with --modax 0.5, DISCO_EB defaults to the 2.1 checkout, and DISCO-CMB,
-# which does not run on 2.1, goes on the path only when DISCO_CMB names it.
+# with --modax 0.5, DISCO_EB defaults to the 2.1 checkout and DISCO_CMB to
+# ../../DISCO-CMB-eb2.1 where that exists: a DISCO-CMB checkout at commit
+# 5190ccb, which is written for DISCO-EB 2.1.0. The DISCO-CMB 0.1.0 release
+# (../../DISCO-CMB, what 0.3 and 0.4 use) does not run on 2.1, so without
+# that checkout or DISCO_CMB, DISCO-CMB is not on the path.
 #
 # Every location can be overridden from the environment:
 #   MODAX_03, MODAX_04, MODAX_05
@@ -44,7 +47,10 @@ case "$version" in
 esac
 if [[ "$version" == 0.5 ]]; then
     eb="${DISCO_EB:-$code/DISCO-EB-2.1}"
-    cmb="${DISCO_CMB:-}"
+    # DISCO-CMB at 5190ccb, where it is checked out; never the 0.1.0 release
+    cmb="$code/DISCO-CMB-eb2.1"
+    [[ -d "$cmb/src" ]] || cmb=""
+    cmb="${DISCO_CMB:-$cmb}"
 else
     # a 2.0.1 checkout under either name
     eb="$code/DISCO-EB-2.0.1"
