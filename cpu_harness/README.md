@@ -90,8 +90,9 @@ MODAX_CPU_DERIVATIVES=differences ../modax-0.5/cpu_harness/disco --modax 0.5 scr
 ```
 
 - `--modax 0.5` runs the `modax-0.5` worktree (`MODAX_05` overrides it) with
-  DISCO-EB 2.1 (`DISCO_EB` defaults to `DISCO-EB-2.1`). DISCO-CMB does not
-  run on 2.1 and is on the path only when `DISCO_CMB` names it.
+  DISCO-EB 2.1 (`DISCO_EB` defaults to `DISCO-EB-2.1`). DISCO-CMB is on the
+  path when `DISCO-CMB-eb2.1` exists beside the checkouts or `DISCO_CMB`
+  names one: see "DISCO-CMB on DISCO-EB 2.1" below.
 - `--modax 0.3` (the default) and `0.4` run those branches' worktrees with
   DISCO-EB 2.0.1 (`DISCO-EB-2.0.1` where that exists, else
   `DISCO-EB-lawrence`) and DISCO-CMB, as cpu-target-0.3's launcher does.
@@ -206,6 +207,47 @@ first adds about 0.007 s warm with Enzyme.
   jump, per-state step floors and other step sizes were each tried and
   measured. Use Enzyme for DISCO-EB 2.1 derivatives. Whether the launcher
   should warn about this is still to be decided.
+
+## DISCO-CMB on DISCO-EB 2.1 (2026-11-30, Apple M4 Pro)
+
+The DISCO-CMB 0.1.0 release is written for DISCO-EB 2.0.1 and does not run
+on 2.1.0. Commit `5190ccb` ("fix: correct the CMB derivatives in the
+densities", 2026-11-19, no tag of its own) is written for DISCO-EB 2.1.0
+and modax 0.5, and runs here unedited. The next commit, `0bdcd82`, and
+everything after it need modax 0.7.
+
+```bash
+cd ~/Documents/PhD/code
+git clone https://github.com/cosmo-sims/DISCO-CMB.git DISCO-CMB-eb2.1
+git -C DISCO-CMB-eb2.1 checkout -q 5190ccb
+export PYTHONDONTWRITEBYTECODE=1
+modax-0.5/cpu_harness/disco --modax 0.5 modax-0.5/cpu_harness/examples/cmb_2.1.py
+(cd DISCO-CMB-eb2.1 && ../modax-0.5/cpu_harness/disco --modax 0.5 -m pytest tests -p no:cacheprovider --benchmark-disable)
+```
+
+With `--modax 0.5` the launcher puts `DISCO-CMB-eb2.1` on the path where it
+exists. `DISCO_CMB` overrides it. It never takes `DISCO-CMB`, the 0.1.0
+checkout of the 0.3 stack. The banner names the commit: `discocmb source
+(5190ccb)`.
+
+- **Its suite: 13 passed** in 219 s, with Enzyme derivatives; peak resident
+  memory 9.6 GB. Its tests gate TT at 5e-3 and TE and EE at 2e-2 against
+  CLASS at multipoles to 1200, and the derivatives in the five densities
+  at 2.5e-3 of their scale against central differences.
+- `tests/test_cmb.py::test_power_spectra_match_class[N128]` alone (128
+  cosmologies, 128 wave modes, CLASS run for each): passed in 47 s, peak
+  resident memory 5.7 GB.
+- `examples/cmb_2.1.py`: unlensed TT, TE and EE of one flat LCDM cosmology
+  without reionization, at eight multipoles to 1200. 25 s in all and 1.6 GB:
+  19 s for the grids, 5.1 s for the first call and 0.03 s for a cosmology
+  not seen before. TT `D_l` is 999.990, 6394.357 and 1196.102 muK^2 at
+  l = 2, 220 and 1200; CLASS (recfast, no reionization) gives 1000.519,
+  6393.960 and 1195.268.
+- Above the tested multipoles TT is rougher: at l = 2000, for the example's
+  cosmology and three with `omega_c` 1 to 3 percent off, it is up to 1.3
+  percent from CLASS, and up to 1.6 percent apart between the fiducial's
+  grids and the cosmology's own. Not compared with a GPU, so whether that
+  is DISCO-CMB at these settings or the CPU target is open.
 
 ## DISCO-EB 2.1 against a GPU
 
@@ -336,8 +378,9 @@ it.
 
 ## Not covered
 
-- DISCO-CMB: it does not run on DISCO-EB 2.1. Its results on the CPU target
-  are for DISCO-EB 2.0.1 on cpu-target-0.3.
+- DISCO-CMB beyond commit `5190ccb`: the 0.1.0 release does not run on
+  DISCO-EB 2.1, and commits from `0bdcd82` on need modax 0.7. Its lensed
+  spectra and derivatives are run only by its own tests here.
 - A P100 or another pre-Volta card with this branch.
 - Finite-difference derivatives of DISCO-EB 2.1 (above).
 
