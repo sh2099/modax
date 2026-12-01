@@ -5,8 +5,7 @@ DISCO-EB v2.5.0 and DISCO-CMB v0.2.1 without a GPU. Neither is edited.
 
 For an Apple Silicon Mac. Needs `git`, `uv`, `cmake` and the Xcode
 command-line tools; about 1 GB of disk once built (4.5 GB during the build)
-and about ten minutes. Linux has not been run on this branch yet (see the
-end).
+and about ten minutes. Linux is at the end.
 
 ## Set up
 
@@ -89,10 +88,29 @@ tolerance missed by 5 percent; `README.md` says why.
 
 ## Linux (x86-64)
 
-Not run on this branch. On `cpu-target-0.5` the recipe was: no toolchain to
-build, because `numba-enzyme-cuda`'s Linux wheel carries the LLVM 15 tools
-and the Enzyme plugin (it needs glibc 2.38: Ubuntu 24.04, not RHEL 9); an
-environment with the pins of `build_enzyme_toolchain.sh` and
-`uv pip install --no-deps numba-enzyme-cuda==0.3.1`; and
-`DISCO_PYTHON` pointing at it. `--no-deps` keeps the CUDA packages out, so
-modax takes the CPU target. The same should hold here.
+No toolchain to build: `numba-enzyme-cuda`'s Linux wheel carries the LLVM 15
+tools and the Enzyme plugin, and modax finds them there with no
+`MODAX_ENZYME_TOOLS`. The wheel needs glibc 2.38 or newer (Ubuntu 24.04; not
+RHEL 9). Needs `git`, `uv`, and `g++` and `make` for classy. Clone as above,
+then in place of `build_enzyme_toolchain.sh`:
+
+```bash
+uv venv --python 3.12 venv
+uv pip install --python venv/bin/python --no-config \
+    numba==0.61.2 llvmlite==0.44.0 numpy==2.2.6 jax==0.10.2 jaxlib==0.10.2 \
+    scipy==1.18.0 networkx==3.6.1 cvxopt==1.3.3 classy==3.4.2.0 \
+    pytest==9.1.1 pytest-benchmark==5.2.3 pytest-regressions==2.11.0
+uv pip install --python venv/bin/python --no-config --no-deps numba-enzyme-cuda==0.3.1
+export DISCO_PYTHON=$PWD/venv/bin/python
+```
+
+and run as above. `--no-deps` keeps the CUDA packages out, so modax takes
+the CPU target; beside a CUDA stack set `MODAX_TARGET=cpu`.
+
+Run on 2026-12-01 from this branch on GitHub, on a 28-core Xeon E5-2690 v4
+(RHEL 9, so inside an Ubuntu 24.04 sandbox; `reference/linux-0.7/` has the
+script that built it): the three suites give the Mac's counts, the one
+modax failure included with the same number, and the examples the Mac's
+values to six digits. It is slower than the M4 Pro: `pk_2.5.py` takes 88 s
+on the first call and 0.036 s warm, `cmb_0.2.py` 2 min 16 s; the suites 22,
+12 and 11 minutes. DISCO-CMB's suite peaked at 14 GB of memory there.
